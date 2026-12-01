@@ -1,5 +1,16 @@
-from fastapi import FastAPI
+from typing import Annotated
+
+from fastapi import FastAPI, Query
 from fastapi.middleware.cors import CORSMiddleware
+
+from app.income_statement import (
+    IncomeStatementRequest,
+    IncomeStatementResponse,
+    IncomeStatementService,
+)
+from app.ledger import load_ledger
+
+statements = IncomeStatementService(load_ledger())
 
 app = FastAPI(title="Campfire")
 
@@ -14,6 +25,8 @@ app.add_middleware(
 )
 
 
-@app.get("/health")
-def health() -> dict[str, str]:
-    return {"status": "ok"}
+@app.get("/income-statement", response_model=IncomeStatementResponse)
+def income_statement(
+    request: Annotated[IncomeStatementRequest, Query()],
+) -> IncomeStatementResponse:
+    return statements.build(request)

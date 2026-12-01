@@ -23,7 +23,7 @@ npm run backend   # http://127.0.0.1:8000
 npm run frontend  # http://127.0.0.1:5173
 ```
 
-The frontend proxies `/api` to the API, so `GET /api/health` hits `GET /health`.
+The frontend proxies `/api` to the API, so `GET /api/income-statement` hits `GET /income-statement`.
 
 ## Tests
 
