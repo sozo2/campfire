@@ -1,19 +1,6 @@
 import { useRef, useState } from "react";
-
-const LINES = [
-  { key: "revenue", label: "Revenue" },
-  { key: "cost_of_goods_sold", label: "Cost of goods sold" },
-  { key: "gross_profit", label: "Gross profit", total: true },
-  { key: "operating_expenses", label: "Operating expenses" },
-  { key: "operating_income", label: "Operating income", total: true },
-  { key: "other_income", label: "Other income" },
-  { key: "net_income", label: "Net income", total: true, net: true },
-];
-
-const money = new Intl.NumberFormat("en-US", {
-  style: "currency",
-  currency: "USD",
-});
+import AccountSection from "./components/AccountSection.jsx";
+import TotalRow from "./components/TotalRow.jsx";
 
 function parseIsoDate(value) {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
@@ -39,21 +26,21 @@ function validate(start, end) {
   const errors = { start: "", end: "", range: "" };
 
   if (!start.trim()) {
-    errors.start = "Enter a start date.";
+    errors.start = "Choose a start date.";
   } else if (!parseIsoDate(start)) {
-    errors.start = "Enter a real start date as YYYY-MM-DD.";
+    errors.start = "Choose a valid start date.";
   }
 
   if (!end.trim()) {
-    errors.end = "Enter an end date.";
+    errors.end = "Choose an end date.";
   } else if (!parseIsoDate(end)) {
-    errors.end = "Enter a real end date as YYYY-MM-DD.";
+    errors.end = "Choose a valid end date.";
   }
 
   const startDate = parseIsoDate(start);
   const endDate = parseIsoDate(end);
-  if (startDate && endDate && startDate >= endDate) {
-    errors.range = "Start date must be before end date.";
+  if (startDate && endDate && startDate > endDate) {
+    errors.range = "Start date must be on or before the end date.";
   }
 
   return errors;
@@ -79,9 +66,7 @@ function errorMessage(body) {
     return body.detail;
   }
   if (Array.isArray(body?.detail)) {
-    const messages = body.detail
-      .map((item) => item?.msg)
-      .filter(Boolean);
+    const messages = body.detail.map((item) => item?.msg).filter(Boolean);
     if (messages.length > 0) {
       return messages.join(" ");
     }
@@ -113,8 +98,7 @@ export default function App() {
   const errors = validate(start, end);
   const showStartError = (touched.start || submitted) && errors.start;
   const showEndError = (touched.end || submitted) && errors.end;
-  const showRangeError =
-    (submitted || (touched.start && touched.end)) && errors.range;
+  const showRangeError = (submitted || (touched.start && touched.end)) && errors.range;
 
   function touch(field) {
     setTouched((current) => ({ ...current, [field]: true }));
@@ -164,7 +148,6 @@ export default function App() {
   return (
     <main>
       <h1>Campfire</h1>
-      <p className="lede">Income statement</p>
 
       <form onSubmit={onSubmit} noValidate>
         <div className="dates">
@@ -173,11 +156,9 @@ export default function App() {
             <input
               id="start"
               name="start"
+              type="date"
               value={start}
-              placeholder="YYYY-MM-DD"
-              inputMode="numeric"
-              autoComplete="off"
-              spellCheck="false"
+              max={end || undefined}
               aria-invalid={Boolean(showStartError || showRangeError)}
               aria-describedby={describedBy("start-error", showStartError, showRangeError)}
               onBlur={() => touch("start")}
@@ -194,11 +175,9 @@ export default function App() {
             <input
               id="end"
               name="end"
+              type="date"
               value={end}
-              placeholder="YYYY-MM-DD"
-              inputMode="numeric"
-              autoComplete="off"
-              spellCheck="false"
+              min={start || undefined}
               aria-invalid={Boolean(showEndError || showRangeError)}
               aria-describedby={describedBy("end-error", showEndError, showRangeError)}
               onBlur={() => touch("end")}
@@ -217,7 +196,7 @@ export default function App() {
           </p>
         ) : null}
         <button type="submit" disabled={loading}>
-          {loading ? "Loading…" : "Show statement"}
+          {loading ? "Loading…" : "Generate statement"}
         </button>
       </form>
 
@@ -230,19 +209,27 @@ export default function App() {
       {statement && period ? (
         <table className="statement">
           <caption>
-            {formatPeriodDate(period.start)} – {formatPeriodDate(period.end)}
-            <span>Sample figures until the ledger is calculated.</span>
+            <span className="company">{statement.company}</span>
+            <span className="title">Income statement</span>
+            <span>
+              {formatPeriodDate(period.start)} – {formatPeriodDate(period.end)}
+            </span>
+            <span>{statement.currency}</span>
           </caption>
           <tbody>
-            {LINES.map((line) => (
-              <tr
-                key={line.key}
-                className={line.net ? "net" : line.total ? "total" : undefined}
-              >
-                <th scope="row">{line.label}</th>
-                <td>{money.format(Number(statement[line.key]))}</td>
-              </tr>
-            ))}
+            <AccountSection title="Revenue" section={statement.revenue} />
+            <AccountSection
+              title="Cost of goods sold"
+              section={statement.cost_of_goods_sold}
+            />
+            <TotalRow label="Gross profit" amount={statement.gross_profit} />
+            <AccountSection
+              title="Operating expenses"
+              section={statement.operating_expenses}
+            />
+            <TotalRow label="Operating income" amount={statement.operating_income} />
+            <AccountSection title="Other income" section={statement.other_income} />
+            <TotalRow label="Net income" amount={statement.net_income} net />
           </tbody>
         </table>
       ) : null}
